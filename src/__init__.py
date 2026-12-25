@@ -1,0 +1,1 @@
+"""LocalDoc RAG core package."""

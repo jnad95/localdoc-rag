@@ -1,0 +1,16 @@
+# Project Helios Operations Guide
+
+Project Helios is an internal solar-telemetry archive operated by the Northbridge Energy team.
+The primary storage cluster is named HELIOS-NORTH-7 and was commissioned on March 14, 2024.
+Routine backup snapshots run every Sunday at 02:30 UTC and are retained for exactly 90 days.
+
+## Escalation Policy
+
+For severity-1 outages, the on-call engineer must acknowledge the alert within 15 minutes
+and notify the site director, Maya Lin, via the internal pager channel #helios-sev1.
+Maintenance windows occur on the third Thursday of each month from 23:00 to 01:00 UTC.
+
+## Hardware Inventory
+
+Each field station deploys a Veridian S400 inverter paired with a 12 kWh lithium iron
+phosphate battery pack. Firmware updates are signed with Ed25519 keys and verified before boot.
