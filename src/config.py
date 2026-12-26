@@ -5,7 +5,7 @@ from __future__ import annotations
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import Field
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -39,6 +39,14 @@ class Settings(BaseSettings):
     vector_weight: float = Field(default=0.6, ge=0.0, le=1.0)
     hybrid_fusion: str = "rrf"  # "rrf" | "min_max"
     rrf_rank_constant: int = Field(default=60, gt=0)
+
+    @field_validator("hybrid_fusion")
+    @classmethod
+    def _validate_hybrid_fusion(cls, value: str) -> str:
+        normalized = (value or "").strip().lower()
+        if normalized not in {"rrf", "min_max"}:
+            raise ValueError("hybrid_fusion must be 'rrf' or 'min_max'")
+        return normalized
 
     llm_temperature: float = Field(default=0.2, ge=0.0, le=2.0)
     llm_num_ctx: int = Field(default=8192, gt=0)
