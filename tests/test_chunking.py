@@ -106,3 +106,14 @@ def test_clean_pages_strips_repeated_headers_footers_and_control_chars():
         assert "Footer Note" not in page.text
         assert "\x00" not in page.text
         assert f"Body text for page {i}." in page.text
+
+
+def test_clean_pages_collapses_double_spaces_and_dehyphenates_line_breaks():
+    pages = [
+        PageText(
+            page=1,
+            text="Big  O   time  and  soft-\nware  struc-\ntures  for severity-1\n\nSecond   para.",
+        )
+    ]
+    cleaned = clean_pages(pages)
+    assert cleaned[0].text == "Big O time and software structures for severity-1\n\nSecond para."

@@ -76,6 +76,28 @@ def test_extract_docx_keeps_headings_and_paragraphs():
     assert "All data stays on the local machine." in pages[0].text
 
 
+def test_extract_docx_includes_tables_in_document_order():
+    from docx import Document
+
+    doc = Document()
+    doc.add_heading("Segment Breakdown", level=1)
+    table = doc.add_table(rows=2, cols=3)
+    for i, text in enumerate(["Segment", "Revenue", "YoY"]):
+        table.rows[0].cells[i].text = text
+    for i, text in enumerate(["Observability Suite", "$112.5M", "34%"]):
+        table.rows[1].cells[i].text = text
+    doc.add_paragraph("Guidance follows below.")
+    buf = io.BytesIO()
+    doc.save(buf)
+
+    pages, warnings = extract_pages("report.docx", buf.getvalue())
+    assert warnings == []
+    text = pages[0].text
+    assert "Segment | Revenue | YoY" in text
+    assert "Observability Suite | $112.5M | 34%" in text
+    assert text.index("Segment Breakdown") < text.index("Observability Suite") < text.index("Guidance follows")
+
+
 def test_extract_scanned_pdf_without_tesseract_warns_gracefully():
     from pypdf import PdfWriter
 

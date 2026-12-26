@@ -42,11 +42,16 @@ def test_index_mapping_matches_spec():
     assert emb["method"]["parameters"] == {"ef_construction": 128, "m": 16}
 
 
-def test_pipeline_body_uses_configured_weights():
-    settings = Settings(bm25_weight=0.35, vector_weight=0.65)
-    body = build_pipeline_body(settings)
+def test_pipeline_body_defaults_to_rrf_and_supports_min_max_weights():
+    rrf_settings = Settings()
+    rrf_body = build_pipeline_body(rrf_settings)
+    rrf_proc = rrf_body["phase_results_processors"][0]["score-ranker-processor"]
+    assert rrf_proc["combination"]["technique"] == "rrf"
+    assert rrf_proc["combination"]["rank_constant"] == 60
 
-    proc = body["phase_results_processors"][0]["normalization-processor"]
+    mm_settings = Settings(hybrid_fusion="min_max", bm25_weight=0.35, vector_weight=0.65)
+    mm_body = build_pipeline_body(mm_settings)
+    proc = mm_body["phase_results_processors"][0]["normalization-processor"]
     assert proc["normalization"]["technique"] == "min_max"
     assert proc["combination"]["technique"] == "arithmetic_mean"
     assert proc["combination"]["parameters"]["weights"] == [0.35, 0.65]

@@ -39,10 +39,12 @@ class OllamaClient:
         base_url: str = "http://127.0.0.1:11434",
         model: str = "qwen2.5:7b",
         timeout: int = 300,
+        think: Optional[bool] = False,
     ) -> None:
         self.base_url = base_url.rstrip("/")
         self.model = model
         self.timeout = timeout
+        self.think = think
 
     def _unreachable_message(self, model: Optional[str] = None) -> str:
         name = model or self.model
@@ -78,9 +80,11 @@ class OllamaClient:
         model: Optional[str] = None,
         temperature: float = 0.2,
         num_ctx: int = 8192,
+        think: Optional[bool] = None,
     ) -> Iterator[str]:
         """Stream assistant message chunks from POST /api/chat."""
         target = model or self.model
+        active_think = self.think if think is None else think
         payload: dict[str, Any] = {
             "model": target,
             "messages": messages,
@@ -90,6 +94,8 @@ class OllamaClient:
                 "num_ctx": num_ctx,
             },
         }
+        if active_think is not None:
+            payload["think"] = active_think
         try:
             with requests.post(
                 f"{self.base_url}/api/chat",
@@ -130,9 +136,11 @@ class OllamaClient:
         model: Optional[str] = None,
         temperature: float = 0.0,
         num_ctx: int = 8192,
+        think: Optional[bool] = None,
     ) -> str:
         """Non-streaming chat helper returning the full response text."""
         target = model or self.model
+        active_think = self.think if think is None else think
         payload: dict[str, Any] = {
             "model": target,
             "messages": messages,
@@ -142,6 +150,8 @@ class OllamaClient:
                 "num_ctx": num_ctx,
             },
         }
+        if active_think is not None:
+            payload["think"] = active_think
         try:
             resp = requests.post(
                 f"{self.base_url}/api/chat",

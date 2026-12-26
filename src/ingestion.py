@@ -29,6 +29,8 @@ BULK_BATCH_SIZE = 200
 
 _CONTROL_CHAR_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
 _MULTI_NEWLINE_RE = re.compile(r"\n{3,}")
+_MULTI_SPACE_RE = re.compile(r"[ \t]{2,}")
+_HYPHEN_BREAK_RE = re.compile(r"([A-Za-z])-[ \t]*\n[ \t]*([a-z])")
 _SENTENCE_SPLIT_RE = re.compile(r"(?<=[.!?])\s+")
 _MD_HEADING_RE = re.compile(r"(?m)^#{1,6}\s+")
 
@@ -226,6 +228,8 @@ def _extract_text_or_md(data: bytes) -> list[PageText]:
 
 def _extract_docx(data: bytes, filename: str) -> list[PageText]:
     from docx import Document
+    from docx.table import Table
+    from docx.text.paragraph import Paragraph
 
     try:
         doc = Document(io.BytesIO(data))
@@ -234,8 +238,32 @@ def _extract_docx(data: bytes, filename: str) -> list[PageText]:
             f"Could not read DOCX '{filename}': it may be corrupt."
         ) from exc
 
-    paragraphs = [p.text.strip() for p in doc.paragraphs if p.text and p.text.strip()]
-    joined = "\n\n".join(paragraphs)
+    blocks: list[str] = []
+    for item in doc.iter_inner_content():
+        if isinstance(item, Paragraph):
+            text = item.text.strip() if item.text else ""
+            if text:
+                blocks.append(text)
+        elif isinstance(item, Table):
+            table_lines: list[str] = []
+            for row in item.rows:
+                seen_tc = set()
+                cells: list[str] = []
+                for cell in row.cells:
+                    tc_id = id(cell._tc)
+                    if tc_id in seen_tc:
+                        continue
+                    seen_tc.add(tc_id)
+                    cell_text = " ".join(
+                        p.text.strip() for p in cell.paragraphs if p.text and p.text.strip()
+                    )
+                    cells.append(cell_text)
+                if any(cells):
+                    table_lines.append(" | ".join(cells))
+            if table_lines:
+                blocks.append("\n".join(table_lines))
+
+    joined = "\n\n".join(blocks)
     return [PageText(page=1, text=joined)] if joined else []
 
 
@@ -254,6 +282,9 @@ def extract_pages(filename: str, data: bytes) -> tuple[list[PageText], list[str]
 def _clean_text(text: str) -> str:
     text = text.replace("\r\n", "\n").replace("\r", "\n")
     text = _CONTROL_CHAR_RE.sub("", text)
+    text = _HYPHEN_BREAK_RE.sub(r"\1\2", text)
+    cleaned_lines = [_MULTI_SPACE_RE.sub(" ", ln).strip() for ln in text.split("\n")]
+    text = "\n".join(cleaned_lines)
     text = _MULTI_NEWLINE_RE.sub("\n\n", text)
     return text.strip()
 

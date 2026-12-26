@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import re
 from dataclasses import dataclass, field
 from difflib import SequenceMatcher
 from typing import Any, Callable, Iterator, Optional
@@ -22,9 +23,12 @@ NO_DOCS_TEXT = (
 SYSTEM_PROMPT = (
     "You are a precise assistant answering questions about the user's documents. "
     "Answer ONLY from the numbered context passages below. Cite every factual claim "
-    "with its source like [filename, p.3]. If the context does not contain the "
-    "answer, reply exactly: 'I couldn't find that in your documents.' Never invent "
-    "facts, filenames, or page numbers."
+    "with its exact source in brackets like [filename, p.3] — for example, if a passage "
+    "header says 'report.pdf (p.3)', cite [report.pdf, p.3]. Always write the actual "
+    "filename, never the passage index. Match every condition, threshold, or exception "
+    "strictly to the exact group or age range it applies to. If the context does not "
+    "contain the answer, reply exactly: 'I couldn't find that in your documents.' Never "
+    "invent facts, filenames, or page numbers."
 )
 
 REWRITE_SYSTEM_PROMPT = (
@@ -204,6 +208,142 @@ def rewrite_question(
         return question
 
 
+_CITATION_WITH_HEADER_RE = re.compile(
+    r"\[(?P<idx>\d+)\]\s+(?P<fname>[^\s\[\]\(\)]+)\s*\(p\.?\s*(?P<page>\d+)\)"
+)
+_CITATION_IDX_PAGE_RE = re.compile(r"\[(?P<idx>\d+)\s*,\s*p\.?\s*(?P<page>\d+)\]")
+_CITATION_IDX_LIST_RE = re.compile(r"\[(?P<list>\d+(?:\s*,\s*\d+)*)\](?!\()")
+_CODE_SPAN_SPLIT_RE = re.compile(r"(```.*?```|`[^`\n]*`)", re.DOTALL)
+
+
+def normalize_citations_text(text: str, chunks: list[dict[str, Any]]) -> str:
+    """Rewrite passage-index citation shortcuts into `[filename, p.N]` form.
+
+    Preserves fenced/inline code, markdown links (`[1](url)`), and identifier
+    indexing (`arr[1]`).
+    """
+    if not text or not chunks or "[" not in text:
+        return text
+
+    index_map: dict[int, tuple[str, int]] = {
+        i: (str(c.get("filename", "unknown")), int(c.get("page", 1)))
+        for i, c in enumerate(chunks, start=1)
+    }
+
+    def _replace_segment(seg: str) -> str:
+        # 1. `[1] filename.pdf (p.23)` -> `[filename.pdf, p.23]`
+        def _hdr(match: re.Match[str]) -> str:
+            idx = int(match.group("idx"))
+            if idx not in index_map:
+                return match.group(0)
+            fname, _ = index_map[idx]
+            if match.group("fname") == fname:
+                return f"[{fname}, p.{match.group('page')}]"
+            return match.group(0)
+
+        seg = _CITATION_WITH_HEADER_RE.sub(_hdr, seg)
+
+        # 2. `[2, p.65]` -> `[filename_2, p.<chunk_2_page>]`
+        def _idx_page(match: re.Match[str]) -> str:
+            idx = int(match.group("idx"))
+            if idx not in index_map:
+                return match.group(0)
+            fname, page = index_map[idx]
+            return f"[{fname}, p.{page}]"
+
+        seg = _CITATION_IDX_PAGE_RE.sub(_idx_page, seg)
+
+        # 3. `[1]` or `[1, 2]` -> `[filename_1, p.P1]` (skip identifier indexing)
+        def _idx_list(match: re.Match[str]) -> str:
+            start = match.start()
+            if start > 0 and (seg[start - 1].isalnum() or seg[start - 1] in "_)]"):
+                return match.group(0)
+            nums = [int(n.strip()) for n in match.group("list").split(",")]
+            if not all(n in index_map for n in nums):
+                return match.group(0)
+            formatted = [f"[{index_map[n][0]}, p.{index_map[n][1]}]" for n in nums]
+            return ", ".join(formatted)
+
+        seg = _CITATION_IDX_LIST_RE.sub(_idx_list, seg)
+        return seg
+
+    parts = _CODE_SPAN_SPLIT_RE.split(text)
+    out = [part if i % 2 == 1 else _replace_segment(part) for i, part in enumerate(parts)]
+    return "".join(out)
+
+
+def _normalize_citations_stream(
+    token_stream: Iterator[str],
+    chunks: list[dict[str, Any]],
+) -> Iterator[str]:
+    """Stream text while normalizing passage-index citations in complete chunks."""
+    if not chunks:
+        yield from token_stream
+        return
+
+    buffer = ""
+    in_fence = False
+    max_hold = max((len(str(c.get("filename", ""))) for c in chunks), default=0) + 32
+
+    for token in token_stream:
+        buffer += token
+        # Toggle fence tracking safely by flushing on complete newlines or safe boundaries.
+        while True:
+            if "```" in buffer:
+                fence_pos = buffer.find("```")
+                if not in_fence:
+                    yield normalize_citations_text(buffer[:fence_pos], chunks)
+                    yield "```"
+                    buffer = buffer[fence_pos + 3 :]
+                    in_fence = True
+                else:
+                    yield buffer[: fence_pos + 3]
+                    buffer = buffer[fence_pos + 3 :]
+                    in_fence = False
+                continue
+
+            if in_fence:
+                if len(buffer) > 3:
+                    yield buffer[:-3]
+                    buffer = buffer[-3:]
+                break
+
+            # Hold back from the last unmatched `[` or complete `[N]` until enough tail arrives.
+            nl_pos = buffer.rfind("\n")
+            if nl_pos != -1 and nl_pos > 0:
+                safe_prefix = buffer[: nl_pos + 1]
+                # Ensure no unclosed inline backtick inside safe_prefix
+                if safe_prefix.count("`") % 2 == 0 and len(buffer) - nl_pos > 1:
+                    yield normalize_citations_text(safe_prefix, chunks)
+                    buffer = buffer[nl_pos + 1 :]
+                    continue
+
+            if "`" in buffer and buffer.count("`") % 2 == 1:
+                break
+
+            bracket_pos = buffer.rfind("[")
+            if bracket_pos == -1:
+                if len(buffer) > 3:
+                    yield buffer[:-3]
+                    buffer = buffer[-3:]
+                break
+
+            tail = buffer[bracket_pos:]
+            if len(tail) >= max_hold:
+                yield normalize_citations_text(buffer, chunks)
+                buffer = ""
+            elif bracket_pos > 1:
+                # Keep one char before `[` so identifier indexing like `arr[1]` stays intact.
+                prefix = buffer[: bracket_pos - 1]
+                if prefix.count("`") % 2 == 0:
+                    yield normalize_citations_text(prefix, chunks)
+                    buffer = buffer[bracket_pos - 1 :]
+            break
+
+    if buffer:
+        yield buffer if in_fence else normalize_citations_text(buffer, chunks)
+
+
 class RAGPipeline:
     """Coordinates query rewrite, embedding, hybrid search, context assembly, and LLM."""
 
@@ -222,6 +362,7 @@ class RAGPipeline:
             else OllamaClient(
                 base_url=self.settings.ollama_base_url,
                 model=self.settings.ollama_model,
+                think=self.settings.llm_think,
             )
         )
         self.embed_query_fn = embed_query_fn
@@ -289,11 +430,12 @@ class RAGPipeline:
             model=active_model,
             temperature=active_temp,
             num_ctx=self.settings.llm_num_ctx,
+            think=self.settings.llm_think,
         )
         return RAGResponse(
             rewritten_query=rewritten,
             sources=extract_sources(selected),
             chunks=selected,
             all_candidates=candidates,
-            token_stream=stream,
+            token_stream=_normalize_citations_stream(stream, selected),
         )

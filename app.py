@@ -365,10 +365,11 @@ def _render_documents_tab(settings, store: OpenSearchStore, os_ok: bool) -> None
 
 def _render_search_debug_tab(pipeline: RAGPipeline, settings, os_ok: bool) -> None:
     st.subheader("Hybrid search debug")
-    st.caption(
-        f"Weights — BM25: `{settings.bm25_weight}` · Vector: `{settings.vector_weight}` "
-        "(no LLM call)"
-    )
+    if (settings.hybrid_fusion or "rrf").strip().lower() == "rrf":
+        fusion_label = f"RRF (rank_constant=`{settings.rrf_rank_constant}`)"
+    else:
+        fusion_label = f"min_max — BM25: `{settings.bm25_weight}` · Vector: `{settings.vector_weight}`"
+    st.caption(f"Fusion — {fusion_label} (no LLM call)")
 
     if not os_ok:
         st.info("Start OpenSearch with `docker compose up -d` to run searches.")
@@ -421,7 +422,11 @@ def main() -> None:
         os_ok = _ensure_store_setup(store, os_ok)
 
     active_model = st.session_state.get("model_input", settings.ollama_model).strip() or settings.ollama_model
-    ollama = OllamaClient(base_url=settings.ollama_base_url, model=active_model)
+    ollama = OllamaClient(
+        base_url=settings.ollama_base_url,
+        model=active_model,
+        think=settings.llm_think,
+    )
     ollama_ok, model_ok = ollama.check_model(active_model)
 
     model_name, temperature, context_chunks = _render_sidebar(

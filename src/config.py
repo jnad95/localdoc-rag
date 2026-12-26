@@ -37,9 +37,12 @@ class Settings(BaseSettings):
 
     bm25_weight: float = Field(default=0.4, ge=0.0, le=1.0)
     vector_weight: float = Field(default=0.6, ge=0.0, le=1.0)
+    hybrid_fusion: str = "rrf"  # "rrf" | "min_max"
+    rrf_rank_constant: int = Field(default=60, gt=0)
 
     llm_temperature: float = Field(default=0.2, ge=0.0, le=2.0)
     llm_num_ctx: int = Field(default=8192, gt=0)
+    llm_think: bool = False
 
     max_upload_mb: int = Field(default=50, gt=0)
     data_dir: Path = Path("./data")

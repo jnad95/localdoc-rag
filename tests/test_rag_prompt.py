@@ -14,9 +14,11 @@ from src.rag import (
     NO_ANSWER_TEXT,
     NO_DOCS_TEXT,
     RAGPipeline,
+    _normalize_citations_stream,
     assemble_context,
     build_messages,
     extract_sources,
+    normalize_citations_text,
     rewrite_question,
 )
 
@@ -135,3 +137,41 @@ def test_bge_prefix_detection():
     assert _needs_bge_prefix("BAAI/bge-base-en-v1.5") is True
     assert _needs_bge_prefix("all-MiniLM-L6-v2") is False
     assert BGE_QUERY_PREFIX.startswith("Represent this sentence")
+
+
+def test_normalize_citations_text_and_stream():
+    chunks = [
+        _chunk("d1", "Very-Long-Book-Title-6th-Edition.pdf", 206, "URLify prose"),
+        _chunk("d2", "ops.md", 1, "On-call SLA"),
+    ]
+    sample = (
+        "Edit backwards [1], and page [1, p.206] or [1] Very-Long-Book-Title-6th-Edition.pdf (p.206). "
+        "Multiple [1, 2]. Keep arr[1], `[1]`, [1](https://example.com), and ```py\nx = arr[1]\n``` intact."
+    )
+    expected = (
+        "Edit backwards [Very-Long-Book-Title-6th-Edition.pdf, p.206], "
+        "and page [Very-Long-Book-Title-6th-Edition.pdf, p.206] "
+        "or [Very-Long-Book-Title-6th-Edition.pdf, p.206]. "
+        "Multiple [Very-Long-Book-Title-6th-Edition.pdf, p.206], [ops.md, p.1]. "
+        "Keep arr[1], `[1]`, [1](https://example.com), and ```py\nx = arr[1]\n``` intact."
+    )
+    assert normalize_citations_text(sample, chunks) == expected
+
+    # Token-by-token streaming (worst case: 3-char chunks)
+    tokens = [sample[i : i + 3] for i in range(0, len(sample), 3)]
+    streamed = "".join(_normalize_citations_stream(iter(tokens), chunks))
+    assert streamed == expected
+
+
+def test_ollama_client_passes_think_false_by_default():
+    from unittest.mock import patch
+
+    from src.ollama_client import OllamaClient
+
+    client = OllamaClient(model="qwen3:8b", think=False)
+    fake_resp = MagicMock()
+    fake_resp.status_code = 200
+    fake_resp.json.return_value = {"message": {"content": "ok"}}
+    with patch("src.ollama_client.requests.post", return_value=fake_resp) as post_mock:
+        assert client.chat([{"role": "user", "content": "hi"}]) == "ok"
+    assert post_mock.call_args.kwargs["json"]["think"] is False

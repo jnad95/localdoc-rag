@@ -49,10 +49,26 @@ def build_index_body(settings: Settings) -> dict[str, Any]:
 
 
 def build_pipeline_body(settings: Settings) -> dict[str, Any]:
-    """Return the hybrid search normalization pipeline JSON.
+    """Return the hybrid search pipeline JSON.
 
-    Weights order matches the hybrid query subqueries: BM25 first, vector k-NN second.
+    Uses reciprocal rank fusion (RRF) by default so narrow-band vector cosine
+    scores do not drown exact BM25 matches. Set HYBRID_FUSION=min_max to use
+    weighted min-max normalization instead (BM25 first, vector k-NN second).
     """
+    fusion = (settings.hybrid_fusion or "rrf").strip().lower()
+    if fusion == "rrf":
+        return {
+            "phase_results_processors": [
+                {
+                    "score-ranker-processor": {
+                        "combination": {
+                            "technique": "rrf",
+                            "rank_constant": settings.rrf_rank_constant,
+                        }
+                    }
+                }
+            ]
+        }
     return {
         "phase_results_processors": [
             {
