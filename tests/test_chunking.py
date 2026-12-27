@@ -85,6 +85,21 @@ def test_chunk_pages_drops_tiny_chunks_unless_entire_doc_is_small():
     assert small_chunks[0].text == "Short memo only."
 
 
+def test_chunk_pages_merges_short_same_page_sections_instead_of_dropping():
+    pages = [
+        PageText(page=1, text="## Headline\n" + "Substantial headline content. " * 6),
+        PageText(page=1, text="## Regional Revenue\nNorth America: $7.1M\nEMEA: $3.6M"),
+        PageText(page=2, text="## Detailed Notes\n" + "Detailed note content. " * 8),
+    ]
+    chunks = chunk_pages(pages, doc_id="d3", filename="report.md")
+
+    assert len(chunks) == 2
+    assert "Regional Revenue" in chunks[0].text
+    assert "$7.1M" in chunks[0].text
+    assert "$3.6M" in chunks[0].text
+    assert chunks[1].page == 2
+
+
 def test_chunk_id_is_deterministic_sha256():
     cid1 = compute_chunk_id("doc", 2, 0, "hello world")
     cid2 = compute_chunk_id("doc", 2, 0, "hello world")

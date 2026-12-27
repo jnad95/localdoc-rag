@@ -452,9 +452,19 @@ def chunk_pages(
     if not raw_chunks:
         return []
 
-    filtered = [(p, t) for p, t in raw_chunks if len(t) >= min_chunk_chars]
-    # Keep short chunks when dropping them would discard the entire document.
-    chosen = filtered if filtered else raw_chunks
+    chosen: list[tuple[int, str]] = []
+    for page_num, text in raw_chunks:
+        if len(text) >= min_chunk_chars:
+            chosen.append((page_num, text))
+            continue
+        if not chosen:
+            continue
+        prev_page, prev_text = chosen[-1]
+        combined = f"{prev_text}\n\n{text}"
+        if prev_page == page_num and len(combined) <= chunk_size:
+            chosen[-1] = (prev_page, combined)
+    if not chosen:
+        chosen = raw_chunks
 
     chunks: list[Chunk] = []
     for idx, (page_num, text) in enumerate(chosen):

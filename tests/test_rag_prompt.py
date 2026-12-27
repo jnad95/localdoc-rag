@@ -54,6 +54,7 @@ def test_build_messages_enforces_prompt_contract():
     assert "ONLY from the numbered context passages" in system_msg
     assert "[filename, p.3]" in system_msg
     assert NO_ANSWER_TEXT in system_msg
+    assert "Do not substitute a general or default rule" in system_msg
 
     assert "[1] policy.pdf (p.3): Backups run nightly at 02:00 UTC." in user_msg
     assert "[2] ops.md (p.1): On-call responds within 15 minutes." in user_msg
@@ -161,6 +162,33 @@ def test_normalize_citations_text_and_stream():
     tokens = [sample[i : i + 3] for i in range(0, len(sample), 3)]
     streamed = "".join(_normalize_citations_stream(iter(tokens), chunks))
     assert streamed == expected
+
+
+def test_ollama_resolve_think_auto_detects_model_capabilities():
+    from unittest.mock import patch
+
+    from src.ollama_client import OllamaClient
+
+    fake_resp = MagicMock()
+    fake_resp.json.return_value = {
+        "models": [
+            {"name": "qwen3:8b", "capabilities": ["completion", "tools", "thinking"]},
+            {"name": "qwen2.5:7b", "capabilities": ["completion", "tools"]},
+        ]
+    }
+    client = OllamaClient(model="qwen3:8b", think="auto")
+    with patch("src.ollama_client.requests.get", return_value=fake_resp) as get_mock:
+        assert client.resolve_think() is True
+        assert client.resolve_think(model="qwen2.5:7b") is False
+        assert get_mock.call_count == 2
+    assert client.resolve_think(think=False) is False
+    assert client.resolve_think(think=True, model="qwen2.5:7b") is True
+
+
+def test_settings_llm_think_normalizes_auto_and_bool():
+    assert Settings().llm_think == "auto"
+    assert Settings(llm_think=True).llm_think == "true"
+    assert Settings(llm_think="false").llm_think == "false"
 
 
 def test_ollama_client_passes_think_false_by_default():

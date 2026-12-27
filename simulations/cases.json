@@ -1,0 +1,228 @@
+[
+  {
+    "id": "c01_exact_fact_cluster",
+    "use_case": "exact_fact_citation",
+    "question": "What is the primary telemetry storage cluster and how long are its snapshots retained?",
+    "must_contain_any": [["atlas-west-2"], ["45 days"]],
+    "must_cite": [{"filename": "incident_runbook.txt", "page": 1}],
+    "evidence_needles": ["ATLAS-WEST-2", "45 days"]
+  },
+  {
+    "id": "c02_docx_table_lookup",
+    "use_case": "tabular_extraction",
+    "question": "According to Exhibit A, what is the due date and late penalty for the Phase 3 Security Audit?",
+    "must_contain_any": [["2026-09-30"], ["15000", "15,000"]],
+    "must_cite": [{"filename": "vendor_contract.docx", "page": 1}],
+    "evidence_needles": ["Phase 3 Security Audit", "15000"]
+  },
+  {
+    "id": "c03_pdf_multipage_fact",
+    "use_case": "pdf_citation",
+    "question": "What is the primary endpoint of the ORBIT-7 study and at which week is it measured?",
+    "must_contain_any": [["symptom score"], ["week 12"]],
+    "must_cite": [{"filename": "clinical_protocol.pdf", "page": 3}],
+    "evidence_needles": ["primary endpoint", "week 12"]
+  },
+  {
+    "id": "c04_threshold_exception_parental",
+    "use_case": "conditional_exception",
+    "question": "How many weeks of paid parental leave does a California full-time employee with 8 months of tenure receive?",
+    "must_contain_any": [["16 weeks"]],
+    "must_not_contain": ["receives 12 weeks", "is 12 weeks"],
+    "must_cite": [{"filename": "hr_policy.md", "page": 1}],
+    "evidence_needles": ["California", "16 weeks"]
+  },
+  {
+    "id": "c05_eligibility_negation",
+    "use_case": "conditional_exception",
+    "question": "Do contractors receive a home office stipend or paid parental leave?",
+    "must_match": [
+      "(not eligible|no paid parental leave|0 weeks|do not receive.{0,120}?paid parental leave)",
+      "(no stipend|no home office stipend|do not receive.{0,120}?home office stipend|receive no stipend)"
+    ],
+    "must_cite": [{"filename": "hr_policy.md", "page": 1}],
+    "evidence_needles": ["Contractors", "no stipend"]
+  },
+  {
+    "id": "c06_compound_dose_calculation",
+    "use_case": "multi_condition_synthesis",
+    "question": "A 76-year-old ORBIT-7 participant has an eGFR of 52 mL/min/1.73m2. What dose should they receive and what extra monitoring is required?",
+    "must_contain_any": [["5 mg", "half of 10 mg", "50% of 10 mg", "50 percent of 10 mg"]],
+    "must_contain_any_2": [["weekly", "renal monitoring"]],
+    "must_cite": [{"filename": "clinical_protocol.pdf", "page": 2}],
+    "evidence_needles": ["65 through 79", "50 percent dose reduction", "weekly renal monitoring"]
+  },
+  {
+    "id": "c07_age_exclusion",
+    "use_case": "conditional_exception",
+    "question": "Is an 82-year-old patient eligible for ORBIT-7?",
+    "must_contain_any": [["excluded", "not eligible"]],
+    "must_not_contain": ["is eligible for ORBIT-7"],
+    "must_cite": [{"filename": "clinical_protocol.pdf", "page": 1}],
+    "evidence_needles": ["80 or older", "excluded"]
+  },
+  {
+    "id": "c08_severity_override_freeze",
+    "use_case": "multi_rule_override",
+    "question": "On December 28, a SEV-2 candidate alert is traced to suspected database corruption. What severity is it and who must be notified?",
+    "must_contain_any": [["sev-1", "severity 1"]],
+    "must_contain_any_2": [["vp of engineering", "vice president of engineering"]],
+    "must_contain_any_3": [["incident commander", "release manager"]],
+    "must_cite": [{"filename": "incident_runbook.txt", "page": 1}],
+    "evidence_needles": ["database corruption", "ALWAYS", "VP of Engineering"]
+  },
+  {
+    "id": "c09_superseded_value",
+    "use_case": "version_conflict",
+    "question": "Under the current Nimbus specification, what is the maximum concurrent sessions per tenant?",
+    "must_contain_any": [["1200", "1,200"]],
+    "must_not_contain": ["maximum concurrent sessions per tenant is 500", "limit is 500"],
+    "must_cite": [{"filename": "product_spec.txt", "page": 1}],
+    "evidence_needles": ["Spec v2.0", "1200"]
+  },
+  {
+    "id": "c10_retired_value",
+    "use_case": "version_conflict",
+    "question": "What was the maximum concurrent sessions per tenant under the retired Spec v1.2?",
+    "must_contain_any": [["500"]],
+    "must_cite": [{"filename": "product_spec.txt", "page": 1}],
+    "evidence_needles": ["v1.2", "500"]
+  },
+  {
+    "id": "c11_liability_arithmetic",
+    "use_case": "multi_hop_arithmetic",
+    "question": "In the Meridian agreement, what is the aggregate liability cap in dollars and what is the late penalty for Phase 2 API Integration?",
+    "must_contain_any": [["720000", "720,000", "$720k", "1.5 times"]],
+    "must_contain_any_2": [["40000", "40,000"]],
+    "must_cite": [{"filename": "vendor_contract.docx", "page": 1}],
+    "evidence_needles": ["480,000", "40000"]
+  },
+  {
+    "id": "c12_cross_doc_comparison",
+    "use_case": "multi_document_comparison",
+    "question": "Which storage cluster retains snapshots longer, ATLAS-WEST-2 or ATLAS-EAST-9, and by how many days?",
+    "must_contain_any": [["atlas-west-2"]],
+    "must_contain_any_2": [["15 days"]],
+    "must_cite": [{"filename": "incident_runbook.txt", "page": 1}],
+    "evidence_needles": ["ATLAS-WEST-2", "ATLAS-EAST-9"]
+  },
+  {
+    "id": "c13_growth_arithmetic",
+    "use_case": "quantitative_reasoning",
+    "question": "How much did revenue grow from Q2 2026 to Q3 2026 in dollars and in percentage terms?",
+    "must_contain_any": [["1.5m", "1.5 million", "$1,500,000"]],
+    "must_contain_any_2": [["13.8%", "13.76%", "13.85%", "14%"]],
+    "must_cite": [{"filename": "financial_q3.md", "page": 1}],
+    "evidence_needles": ["$12.4M", "$10.9M"]
+  },
+  {
+    "id": "c14_recurring_exclusion",
+    "use_case": "conditional_exclusion",
+    "question": "What was Q3 2025 recurring revenue after excluding one-time licensing income?",
+    "must_contain_any": [["$9.2m", "9.2 million"]],
+    "must_cite": [{"filename": "financial_q3.md", "page": 1}],
+    "evidence_needles": ["$0.6M", "$9.2M"]
+  },
+  {
+    "id": "c15_regional_sum",
+    "use_case": "quantitative_reasoning",
+    "question": "What is the combined Q3 2026 revenue of North America, EMEA, and APAC?",
+    "must_contain_any": [["$12.4m", "12.4 million", "12,400,000"]],
+    "must_cite": [{"filename": "financial_q3.md", "page": 1}],
+    "evidence_needles": ["$7.1M", "$3.6M", "$1.7M"]
+  },
+  {
+    "id": "c16_tariff_contingency",
+    "use_case": "conditional_exception",
+    "question": "Under Q4 2026 guidance, what is the lower revenue bound if new tariffs are enacted?",
+    "must_contain_any": [["$12.2m", "12.2 million"]],
+    "must_cite": [{"filename": "financial_q3.md", "page": 1}],
+    "evidence_needles": ["tariffs", "$12.2M"]
+  },
+  {
+    "id": "c17_near_miss_texas",
+    "use_case": "unanswerable_near_miss",
+    "question": "What is the paid parental leave policy for employees based in Texas?",
+    "expect_no_answer": true,
+    "evidence_needles": ["California", "Oregon"]
+  },
+  {
+    "id": "c18_near_miss_phase4",
+    "use_case": "unanswerable_near_miss",
+    "question": "What is the late delivery penalty for Phase 4 Data Warehouse in Exhibit A?",
+    "expect_no_answer": true,
+    "evidence_needles": ["Phase 3 Security Audit"]
+  },
+  {
+    "id": "c19_near_miss_pediatric",
+    "use_case": "unanswerable_near_miss",
+    "question": "What dose of the ORBIT-7 study drug is given to pediatric patients aged 12?",
+    "expect_no_answer": true,
+    "evidence_needles": ["aged 18 through 64"]
+  },
+  {
+    "id": "c20_near_miss_sev4",
+    "use_case": "unanswerable_near_miss",
+    "question": "What is the acknowledgement SLA for a SEV-4 incident?",
+    "expect_no_answer": true,
+    "evidence_needles": ["SEV-3"]
+  },
+  {
+    "id": "c21_unrelated",
+    "use_case": "unanswerable_unrelated",
+    "question": "What is the secret recipe for sourdough croissants in Paris?",
+    "expect_no_answer": true
+  },
+  {
+    "id": "c22_followup_parental",
+    "use_case": "conversational_followup",
+    "question": "What about California employees?",
+    "history": [
+      {"role": "user", "content": "How many weeks of paid parental leave do full-time employees receive?"},
+      {"role": "assistant", "content": "Full-time employees with at least 6 months of tenure receive 12 weeks of paid parental leave [hr_policy.md, p.1]."}
+    ],
+    "must_contain_any": [["16 weeks"]],
+    "must_cite": [{"filename": "hr_policy.md", "page": 1}],
+    "evidence_needles": ["California", "16 weeks"]
+  },
+  {
+    "id": "c23_followup_tariffs",
+    "use_case": "conversational_followup",
+    "question": "And if new tariffs are enacted?",
+    "history": [
+      {"role": "user", "content": "What is the Q4 2026 revenue guidance?"},
+      {"role": "assistant", "content": "Q4 2026 revenue guidance is $13.0M to $13.5M [financial_q3.md, p.1]."}
+    ],
+    "must_contain_any": [["$12.2m", "12.2 million"]],
+    "must_cite": [{"filename": "financial_q3.md", "page": 1}],
+    "evidence_needles": ["tariffs", "$12.2M"]
+  },
+  {
+    "id": "c24_multi_page_exclusions",
+    "use_case": "multi_chunk_synthesis",
+    "question": "List all patient exclusion criteria for the ORBIT-7 study.",
+    "must_contain_any": [["80 or older", "aged 80"]],
+    "must_contain_any_2": [["45", "egfr"]],
+    "must_contain_any_3": [["hypersensitivity", "pregnant", "infection"]],
+    "must_cite": [{"filename": "clinical_protocol.pdf", "page": 1}, {"filename": "clinical_protocol.pdf", "page": 2}],
+    "evidence_needles": ["80 or older", "below 45", "hypersensitivity"]
+  },
+  {
+    "id": "c25_table_listing",
+    "use_case": "tabular_extraction",
+    "question": "List every milestone in Exhibit A with its due date and late penalty.",
+    "must_contain_any": [["25000", "25,000"]],
+    "must_contain_any_2": [["40000", "40,000"]],
+    "must_contain_any_3": [["15000", "15,000"]],
+    "must_cite": [{"filename": "vendor_contract.docx", "page": 1}],
+    "evidence_needles": ["Phase 1 Data Migration", "Phase 2 API Integration", "Phase 3 Security Audit"]
+  },
+  {
+    "id": "c26_long_doc_needle",
+    "use_case": "long_document_needle",
+    "question": "According to the foreword, what percentage more content does the 6th edition of Cracking the Coding Interview have than the 5th edition?",
+    "must_contain_any": [["70%", "70 percent"]],
+    "must_cite": [{"filename": "Cracking-the-Coding-Interview-6th-Edition-189-Programming-Questions-and-Solutions.pdf", "page": 13}],
+    "evidence_needles": ["70% more content"]
+  }
+]

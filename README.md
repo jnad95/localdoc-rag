@@ -226,7 +226,7 @@ See `.env.example` for the full list. Defaults (from `src/config.py` / `.env.exa
 | `RRF_RANK_CONSTANT` | `60` | RRF rank constant |
 | `LLM_TEMPERATURE` | `0.2` | Generation temperature |
 | `LLM_NUM_CTX` | `8192` | Model context window |
-| `LLM_THINK` | `false` | Enable model “thinking” mode when supported |
+| `LLM_THINK` | `auto` | `auto` enables thinking only when the selected model advertises it; `true`/`false` force it on/off |
 | `MAX_UPLOAD_MB` | `50` | Upload size limit |
 | `DATA_DIR` | `./data` | Where original uploads are stored |
 

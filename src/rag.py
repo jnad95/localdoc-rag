@@ -26,8 +26,11 @@ SYSTEM_PROMPT = (
     "with its exact source in brackets like [filename, p.3] — for example, if a passage "
     "header says 'report.pdf (p.3)', cite [report.pdf, p.3]. Always write the actual "
     "filename, never the passage index. Match every condition, threshold, or exception "
-    "strictly to the exact group or age range it applies to. If the context does not "
-    "contain the answer, reply exactly: 'I couldn't find that in your documents.' Never "
+    "strictly to the exact group or age range it applies to. If the question names a "
+    "specific group, location, date, or item that is not explicitly mentioned in the "
+    "context, or if the context only provides a general rule that does not cover it, "
+    "reply exactly: 'I couldn't find that in your documents.' Do not substitute a "
+    "general or default rule for an unmentioned specific case. Never "
     "invent facts, filenames, or page numbers."
 )
 
@@ -200,6 +203,7 @@ def rewrite_question(
             model=model,
             temperature=0.0,
             num_ctx=num_ctx,
+            think=False,
         ).strip()
         rewritten = rewritten.strip('"').strip("'").strip()
         return rewritten if rewritten else question

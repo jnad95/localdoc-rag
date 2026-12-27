@@ -39,12 +39,13 @@ class OllamaClient:
         base_url: str = "http://127.0.0.1:11434",
         model: str = "qwen2.5:7b",
         timeout: int = 300,
-        think: Optional[bool] = False,
+        think: Optional[bool | str] = "auto",
     ) -> None:
         self.base_url = base_url.rstrip("/")
         self.model = model
         self.timeout = timeout
         self.think = think
+        self._capabilities_cache: dict[str, set[str]] = {}
 
     def _unreachable_message(self, model: Optional[str] = None) -> str:
         name = model or self.model
@@ -65,6 +66,42 @@ class OllamaClient:
             logger.debug("Ollama health check failed: %s", exc)
             return False, []
 
+    def capabilities_for_model(self, model: Optional[str] = None) -> set[str]:
+        """Return Ollama-reported capabilities for a model, empty if unavailable."""
+        target = model or self.model
+        if target in self._capabilities_cache:
+            return self._capabilities_cache[target]
+        try:
+            resp = requests.get(f"{self.base_url}/api/tags", timeout=5)
+            resp.raise_for_status()
+            for entry in resp.json().get("models", []):
+                name = entry.get("name", "")
+                if name and _model_matches(target, name):
+                    caps = set(entry.get("capabilities") or [])
+                    self._capabilities_cache[target] = caps
+                    return caps
+        except Exception as exc:
+            logger.debug("Could not inspect capabilities for %s: %s", target, exc)
+        self._capabilities_cache[target] = set()
+        return set()
+
+    def resolve_think(
+        self,
+        think: Optional[bool | str] = None,
+        model: Optional[str] = None,
+    ) -> bool:
+        """Resolve 'auto' thinking mode using the model's advertised capabilities."""
+        setting = self.think if think is None else think
+        target = model or self.model
+        if isinstance(setting, bool):
+            return setting
+        normalized = str(setting or "false").strip().lower()
+        if normalized == "true":
+            return True
+        if normalized == "auto":
+            return "thinking" in self.capabilities_for_model(target)
+        return False
+
     def check_model(self, model: Optional[str] = None) -> tuple[bool, bool]:
         """Return (reachable, model_available)."""
         target = model or self.model
@@ -80,11 +117,11 @@ class OllamaClient:
         model: Optional[str] = None,
         temperature: float = 0.2,
         num_ctx: int = 8192,
-        think: Optional[bool] = None,
+        think: Optional[bool | str] = None,
     ) -> Iterator[str]:
         """Stream assistant message chunks from POST /api/chat."""
         target = model or self.model
-        active_think = self.think if think is None else think
+        active_think = self.resolve_think(think, target)
         payload: dict[str, Any] = {
             "model": target,
             "messages": messages,
@@ -136,11 +173,11 @@ class OllamaClient:
         model: Optional[str] = None,
         temperature: float = 0.0,
         num_ctx: int = 8192,
-        think: Optional[bool] = None,
+        think: Optional[bool | str] = None,
     ) -> str:
         """Non-streaming chat helper returning the full response text."""
         target = model or self.model
-        active_think = self.think if think is None else think
+        active_think = self.resolve_think(think, target)
         payload: dict[str, Any] = {
             "model": target,
             "messages": messages,
