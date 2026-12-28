@@ -205,6 +205,68 @@ The data monitoring committee reviews unblinded safety data every 3 months.
 ]
 
 
+API_ERROR_CODES_TXT = """Atlas Platform API Error Codes - Current (v2, effective 2026-01-01)
+
+ERR_ATLAS_4091: Tenant provisioning is still in progress. Poll /v2/tenants/status after 30 seconds.
+ERR_ATLAS_4092: Tenant quota exceeded for concurrent sessions. Retry after 60 seconds with exponential backoff.
+ERR_ATLAS_4093: Burst rate limit exceeded. Retry after 10 seconds.
+ERR_ATLAS_4094: Session token expired. Re-authenticate using the refresh token endpoint /v2/auth/refresh.
+ERR_ATLAS_4095: Audit log encryption key rotated. Contact platform support to reissue client credentials.
+ERR_ATLAS_4096: Region mismatch between the API gateway and tenant home region. Route the request to the tenant home region.
+ERR_ATLAS_4097: Snapshot retention policy locked by compliance freeze. No automatic deletion is permitted.
+ERR_ATLAS_4098: Webhook signature verification failed. Recompute the HMAC-SHA256 digest using the current signing secret.
+"""
+
+LEGACY_ERROR_CODES_TXT = """Atlas Platform API Error Codes - Legacy v1 (DEPRECATED 2024-06-01)
+
+This document is superseded by the v2 error code catalog and applies only to
+legacy integration clients that have not migrated.
+
+ERR_ATLAS_4092: Insufficient permissions for the tenant admin role. Contact the account owner to grant admin scope.
+ERR_ATLAS_4093: Legacy API key revoked. Generate a new key in the v1 console.
+ERR_ATLAS_4094: Deprecated session cookie rejected. Migrate to bearer tokens.
+ERR_ATLAS_4095: Billing account suspended. Contact accounts receivable.
+"""
+
+HARDWARE_BOM_MD = """# Veridian S400 Field Station Bill of Materials
+
+## Revision C (superseded July 31, 2026)
+
+SKU VR-S400-INV: Veridian S400 inverter, 400W, 48V DC input.
+SKU VR-BAT-12: 12 kWh lithium iron phosphate battery pack.
+SKU VR-FW-ED25519: Ed25519 firmware signing module.
+SKU VR-MNT-POLE: Galvanized pole mounting bracket rated for 40 kg.
+
+## Revision D (effective August 1, 2026)
+
+SKU VR-FW-ED448: Ed448 firmware signing module replaces VR-FW-ED25519, which is retired.
+SKU VR-BAT-12: Capacity increased to 14 kWh for Rev D units manufactured after August 1, 2026.
+SKU VR-S400-INV: Unchanged at 400W, 48V DC input.
+SKU VR-MNT-POLE: Load rating increased to 55 kg.
+"""
+
+COMPLIANCE_MATRIX_DOCX = """# Regional Data Compliance Matrix (Q4 2026)
+
+Region | Data Residency | Standard Retention | Breach Notification
+EU | Frankfurt (eu-central-1) | 365 days | 72 hours to supervisory authority
+UK | London (eu-west-2) | 365 days | 72 hours to ICO
+US-CA | Oregon (us-west-2) | 180 days | 72 hours to California AG
+US-NY | Virginia (us-east-1) | 180 days | 24 hours to NYDFS
+APAC | Singapore (ap-southeast-1) | 90 days | 72 hours to local regulator
+
+## Health Data Exceptions
+
+For health data in the EU, retention is 3650 days and breach notification is
+24 hours to the supervisory authority. For health data in APAC, retention is
+365 days and data must remain in Singapore.
+
+## Notes
+
+Standard retention excludes records under legal hold. Legal hold records are
+retained indefinitely until written release by Legal Counsel.
+"""
+
+
 def _write_pdf(path: Path, pages: list[str]) -> None:
     """Write a minimal, valid multi-page PDF containing selectable Helvetica text."""
     def esc(text: str) -> str:
@@ -314,12 +376,20 @@ def generate_seed_data(target_dir: Path) -> dict[str, Path]:
         "product_spec.txt": target_dir / "product_spec.txt",
         "vendor_contract.docx": target_dir / "vendor_contract.docx",
         "clinical_protocol.pdf": target_dir / "clinical_protocol.pdf",
+        "api_error_codes.txt": target_dir / "api_error_codes.txt",
+        "legacy_error_codes.txt": target_dir / "legacy_error_codes.txt",
+        "hardware_bom.md": target_dir / "hardware_bom.md",
+        "compliance_matrix.docx": target_dir / "compliance_matrix.docx",
     }
     files["hr_policy.md"].write_text(HR_POLICY_MD, encoding="utf-8")
     files["incident_runbook.txt"].write_text(INCIDENT_RUNBOOK_TXT, encoding="utf-8")
     files["financial_q3.md"].write_text(FINANCIAL_Q3_MD, encoding="utf-8")
     files["product_spec.txt"].write_text(PRODUCT_SPEC_TXT, encoding="utf-8")
+    files["api_error_codes.txt"].write_text(API_ERROR_CODES_TXT, encoding="utf-8")
+    files["legacy_error_codes.txt"].write_text(LEGACY_ERROR_CODES_TXT, encoding="utf-8")
+    files["hardware_bom.md"].write_text(HARDWARE_BOM_MD, encoding="utf-8")
     _write_docx(files["vendor_contract.docx"], VENDOR_CONTRACT_DOCX)
+    _write_docx(files["compliance_matrix.docx"], COMPLIANCE_MATRIX_DOCX)
     _write_pdf(files["clinical_protocol.pdf"], CLINICAL_PDF_PAGES)
     return files
 
@@ -332,5 +402,9 @@ def get_seed_writers() -> dict[str, Callable[[Path], None]]:
         "financial_q3.md": lambda p: p.write_text(FINANCIAL_Q3_MD, encoding="utf-8"),
         "product_spec.txt": lambda p: p.write_text(PRODUCT_SPEC_TXT, encoding="utf-8"),
         "vendor_contract.docx": lambda p: _write_docx(p, VENDOR_CONTRACT_DOCX),
+        "compliance_matrix.docx": lambda p: _write_docx(p, COMPLIANCE_MATRIX_DOCX),
         "clinical_protocol.pdf": lambda p: _write_pdf(p, CLINICAL_PDF_PAGES),
+        "api_error_codes.txt": lambda p: p.write_text(API_ERROR_CODES_TXT, encoding="utf-8"),
+        "legacy_error_codes.txt": lambda p: p.write_text(LEGACY_ERROR_CODES_TXT, encoding="utf-8"),
+        "hardware_bom.md": lambda p: p.write_text(HARDWARE_BOM_MD, encoding="utf-8"),
     }

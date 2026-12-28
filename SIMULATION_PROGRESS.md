@@ -73,4 +73,24 @@ Result: `c06` now derives **5 mg once daily** + weekly renal monitoring from pag
 - Strengthened `SYSTEM_PROMPT` abstention rule: when a specific group/location/date/item is not explicitly in the context, emit the exact no-answer sentence instead of substituting a general/default rule. Added unit-test assertion.
 - Verified: `pytest -q` 34 passed; `scripts/smoke_test.py` PASSED; full 26-case suite 26/26.
 
-Current status: **all 26 cases passing**, all qualifying fixes pushed to `origin/main`.
+Current status: **all 26 cases passing**, qualifying fixes pushed to `origin/main` (`4e36440`).
+
+### Iteration 5 — wave 2 seed data + 11 new cases (`wave2_baseline.json`): 37/37
+
+Added 4 seed documents and 11 graded cases targeting exact identifiers, DOCX tables,
+version conflicts, and conflicting legacy/current catalogs:
+- `api_error_codes.txt` + `legacy_error_codes.txt` — same `ERR_ATLAS_4092` with different meanings in v2 vs deprecated v1.
+- `hardware_bom.md` — SKU lookups, Rev C vs Rev D supersession, capacity change by manufacture date.
+- `compliance_matrix.docx` — regional table, health-data exceptions, cross-row comparison.
+
+All 37/37 passed on first run (no code change needed). Retrieval scan showed 36/37 cases
+with full evidence-needle recall in top-6; only `c21_unrelated` had no needles by design.
+
+Retrieval fusion experiments (diagnostic only, reverted to `rrf`):
+- RRF top scores cluster at 0.03279 for both answerable and near-miss queries (rank-based
+  fusion cannot express relevance confidence), so a score-based no-answer gate would not
+  work.
+- `min_max` (0.4/0.6) gives separated scores (0.60 unrelated, 0.76–0.96 weak, 1.00 strong)
+  with the same 36/37 needle recall, but near-miss queries still score 0.90–1.00 because
+  their evidence terms are legitimately present; no threshold cleanly separates abstention.
+  Keep `rrf` default; prompt-level abstention remains the right mechanism.

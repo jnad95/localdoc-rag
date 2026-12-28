@@ -42,6 +42,13 @@ conditions have materially changed.
 - `[WORKED]` `must_match` regexes for `c05` accept citations between negated items.
 - `[WORKED]` `pytest -q` 34 passed; `scripts/smoke_test.py` PASSED; `simulations/run_simulations.py` 26/26.
 
+### Iteration 5 — wave 2 use cases (37/37)
+- `[WORKED]` Added 11 cases (c27–c37) for exact error-code lookup, legacy/current conflict, missing-code/SKU/region near-miss, DOCX compliance table, and multi-row comparison. All passed (37/37) with no code changes.
+- `[WORKED]` Model correctly disambiguated `ERR_ATLAS_4092` between current v2 and deprecated legacy v1 docs, and respected Rev D manufacturing-date context for firmware/battery capacity.
+- `[OBSERVATION]` RRF scores are rank-shaped and cluster at 0.03279 for both answerable and near-miss questions; cannot be used as an abstention threshold.
+- `[DID NOT WORK]` `min_max` fusion separated the clearly unrelated query (0.60) and gave 36/37 full recall, but near-miss questions (Texas, pediatric, SEV-4, missing error code, unmentioned SKU) still scored 0.90–1.00 because relevant terms exist in context. A simple top-score gate would wrongly refuse some answerables and still admit some near-misses. Reverted to `rrf` (already restored via store setup default).
+- `[OBSERVATION]` `c25_table_listing` took ~92s but passed; latency is model-bound (qwen3:8b with thinking), not retrieval.
+
 ## Rules for next iteration
 1. Keep `LLM_THINK=auto`; never force `true` globally (breaks non-thinking models) and never revert to `false` (breaks multi-rule synthesis on reasoning models).
 2. Do not tune BM25/vector weights for generation reasoning errors; verify retrieval needles first.

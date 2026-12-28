@@ -224,5 +224,99 @@
     "must_contain_any": [["70%", "70 percent"]],
     "must_cite": [{"filename": "Cracking-the-Coding-Interview-6th-Edition-189-Programming-Questions-and-Solutions.pdf", "page": 13}],
     "evidence_needles": ["70% more content"]
+  },
+  {
+    "id": "c27_exact_error_code",
+    "use_case": "exact_identifier_lookup",
+    "question": "In the current Atlas API v2, what does error ERR_ATLAS_4092 require the client to do?",
+    "must_contain_any": [["60 seconds", "exponential backoff"]],
+    "must_contain_any_2": [["quota", "concurrent sessions"]],
+    "must_not_contain": ["insufficient permissions"],
+    "must_cite": [{"filename": "api_error_codes.txt", "page": 1}],
+    "evidence_needles": ["ERR_ATLAS_4092: Tenant quota exceeded"]
+  },
+  {
+    "id": "c28_legacy_error_code",
+    "use_case": "version_disambiguation",
+    "question": "Under the deprecated Legacy v1 API, what did ERR_ATLAS_4092 mean?",
+    "must_contain_any": [["insufficient permissions", "tenant admin role"]],
+    "must_cite": [{"filename": "legacy_error_codes.txt", "page": 1}],
+    "evidence_needles": ["ERR_ATLAS_4092: Insufficient permissions"]
+  },
+  {
+    "id": "c29_missing_error_code",
+    "use_case": "unanswerable_near_miss",
+    "question": "What is the client retry action for ERR_ATLAS_4099?",
+    "expect_no_answer": true,
+    "evidence_needles": ["ERR_ATLAS_4098"]
+  },
+  {
+    "id": "c30_sku_lookup",
+    "use_case": "exact_identifier_lookup",
+    "question": "What is SKU VR-S400-INV and what are its electrical specifications?",
+    "must_contain_any": [["400w", "400 w", "400 watts"]],
+    "must_contain_any_2": [["48v", "48 v"]],
+    "must_cite": [{"filename": "hardware_bom.md", "page": 1}],
+    "evidence_needles": ["VR-S400-INV", "400W"]
+  },
+  {
+    "id": "c31_sku_revision_conflict",
+    "use_case": "version_conflict",
+    "question": "For a Rev D field station manufactured on September 15, 2026, what firmware signing module is used and what is the capacity of SKU VR-BAT-12?",
+    "must_contain_any": [["ed448", "vr-fw-ed448"]],
+    "must_contain_any_2": [["14 kwh"]],
+    "must_cite": [{"filename": "hardware_bom.md", "page": 1}],
+    "evidence_needles": ["VR-FW-ED448", "14 kWh"]
+  },
+  {
+    "id": "c32_retired_sku",
+    "use_case": "version_conflict",
+    "question": "Has SKU VR-FW-ED25519 been retired, and if so what replaced it?",
+    "must_contain_any": [["retired", "replaced"]],
+    "must_contain_any_2": [["ed448"]],
+    "must_cite": [{"filename": "hardware_bom.md", "page": 1}],
+    "evidence_needles": ["VR-FW-ED25519", "retired"]
+  },
+  {
+    "id": "c33_compliance_table_row",
+    "use_case": "tabular_extraction",
+    "question": "For US-NY, what is the data residency region, standard retention period, and breach notification deadline?",
+    "must_contain_any": [["virginia", "us-east-1"]],
+    "must_contain_any_2": [["180 days"]],
+    "must_contain_any_3": [["24 hours", "nydfs"]],
+    "must_cite": [{"filename": "compliance_matrix.docx", "page": 1}],
+    "evidence_needles": ["US-NY", "24 hours to NYDFS"]
+  },
+  {
+    "id": "c34_compliance_health_exception",
+    "use_case": "conditional_exception",
+    "question": "What retention period and breach notification deadline apply to health data in the EU?",
+    "must_contain_any": [["3650 days"]],
+    "must_contain_any_2": [["24 hours"]],
+    "must_cite": [{"filename": "compliance_matrix.docx", "page": 1}],
+    "evidence_needles": ["health data in the EU", "3650 days"]
+  },
+  {
+    "id": "c35_compliance_comparison",
+    "use_case": "multi_row_comparison",
+    "question": "Which region in the standard compliance matrix has the shortest data retention, and how many days is it?",
+    "must_contain_any": [["apac", "singapore"]],
+    "must_contain_any_2": [["90 days"]],
+    "must_cite": [{"filename": "compliance_matrix.docx", "page": 1}],
+    "evidence_needles": ["APAC", "90 days"]
+  },
+  {
+    "id": "c36_compliance_near_miss",
+    "use_case": "unanswerable_near_miss",
+    "question": "What is the breach notification deadline for the Brazil region?",
+    "expect_no_answer": true,
+    "evidence_needles": ["APAC"]
+  },
+  {
+    "id": "c37_bom_unmentioned_sku",
+    "use_case": "unanswerable_near_miss",
+    "question": "What is the load rating of SKU VR-MNT-WALL?",
+    "expect_no_answer": true,
+    "evidence_needles": ["VR-MNT-POLE"]
   }
 ]
